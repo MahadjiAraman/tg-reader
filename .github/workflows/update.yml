@@ -1,0 +1,64 @@
+name: update
+on:
+  schedule:
+    - cron: "17 * * * *"        # every hour at :17 (GitHub may start it late)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["channels.txt", "scripts/fetch.py", "web/**", ".github/workflows/update.yml"]
+
+permissions:
+  contents: write     # save posts to the `data` branch
+  pages: write        # publish the site
+  id-token: write
+  actions: write      # keep the hourly schedule switched on
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load saved posts
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            git fetch --depth 1 origin data
+            mkdir state && git archive FETCH_HEAD | tar -x -C state
+          else
+            mkdir state
+          fi
+
+      - run: pip install --quiet beautifulsoup4
+
+      - name: Read the channels
+        run: python3 scripts/fetch.py --channels channels.txt --state state --site site --delay 1.0 --site-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+
+      - name: Save posts (one commit, replaced every run)
+        run: |
+          cd state
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Saved posts $(date -u +%FT%TZ)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Keep the hourly schedule switched on
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable" || true

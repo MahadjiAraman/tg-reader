@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Channels</title>
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #fff; --text: #1d1d1f; --muted: #6e6e73; --line: #e4e2dd;
+  --accent: #2a6fdb; --accent-soft: #e8f0fd; --badge: #2a6fdb; --sel: #edf2fb; --quote: #f1efe9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1c1c1f; --text: #ececee; --muted: #9a9aa2; --line: #2c2c31;
+    --accent: #6ea0f5; --accent-soft: #22304a; --badge: #4a82e8; --sel: #222a38; --quote: #26262b;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+       background: var(--bg); color: var(--text); display: flex; }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; }
+
+/* sidebar */
+#side { width: 330px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line);
+        background: var(--panel); height: 100%; }
+#side header { padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
+#side h1 { font-size: 17px; margin: 0 0 2px; }
+#updated { color: var(--muted); font-size: 12.5px; }
+#tools { display: flex; gap: 6px; margin-top: 10px; }
+#q { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+     background: var(--bg); color: var(--text); font: inherit; }
+.tbtn { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 9px;
+        cursor: pointer; font-size: 13px; white-space: nowrap; }
+.tbtn.on { background: var(--accent-soft); border-color: var(--accent); }
+#list { overflow-y: auto; flex: 1; }
+.ch { display: flex; gap: 10px; align-items: center; padding: 9px 14px; cursor: pointer;
+      border-bottom: 1px solid var(--line); }
+.ch:hover { background: var(--sel); }
+.ch.sel { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
+.av { width: 38px; height: 38px; border-radius: 50%; flex: none; object-fit: cover; background: var(--line);
+      display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--muted); font-size: 15px; }
+.ch .meta { flex: 1; min-width: 0; }
+.ch .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.ch .s { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badge { background: var(--badge); color: #fff; border-radius: 10px; font-size: 12px; padding: 1px 7px; flex: none; }
+.ch.dead .t { color: var(--muted); }
+.sect { padding: 10px 14px 6px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+
+/* main */
+#main { flex: 1; min-width: 0; height: 100%; overflow-y: auto; }
+#chead { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line);
+         padding: 12px 20px; display: flex; gap: 12px; align-items: center; }
+#chead .meta { flex: 1; min-width: 0; }
+#chead .t { font-weight: 600; font-size: 16px; }
+#chead .s { color: var(--muted); font-size: 13px; }
+#back { display: none; border: none; background: none; font-size: 22px; cursor: pointer; padding: 0 6px 0 0; }
+#posts { max-width: 720px; margin: 0 auto; padding: 16px 16px 60px; }
+.post { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+        margin-bottom: 12px; overflow-wrap: anywhere; }
+.post.new { border-left: 3px solid var(--accent); }
+.post .ph { display: grid; gap: 4px; margin: 6px 0; }
+.post .ph.n2 { grid-template-columns: 1fr 1fr; }
+.post .ph.n3 { grid-template-columns: 1fr 1fr 1fr; }
+.post .ph img { width: 100%; border-radius: 8px; display: block; max-height: 520px; object-fit: cover; background: var(--line); }
+.post .ph.n1 img { object-fit: contain; max-height: 640px; }
+.post video { width: 100%; max-height: 520px; border-radius: 8px; background: #000; margin: 6px 0; }
+.post .txt { white-space: pre-wrap; }
+.post .txt blockquote { margin: 6px 0; padding: 4px 10px; border-left: 3px solid var(--accent); background: var(--quote); border-radius: 4px; }
+.post pre { white-space: pre-wrap; background: var(--quote); padding: 8px; border-radius: 6px; }
+.spoiler { background: var(--muted); color: transparent; border-radius: 3px; cursor: pointer; }
+.spoiler.show { background: none; color: inherit; }
+.fwd, .rep { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.rep { border-left: 2px solid var(--line); padding-left: 8px; }
+.lp { display: block; text-decoration: none; color: inherit; border-left: 3px solid var(--accent); padding: 4px 10px;
+      margin-top: 8px; background: var(--quote); border-radius: 4px; }
+.lp .site { color: var(--accent); font-size: 13px; font-weight: 600; }
+.lp .ti { font-weight: 600; }
+.lp .de { font-size: 13.5px; color: var(--muted); }
+.lp img { max-width: 100%; max-height: 260px; border-radius: 6px; margin-top: 6px; }
+.media-note { font-size: 13.5px; color: var(--muted); margin: 6px 0; }
+.foot { display: flex; justify-content: space-between; color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+.foot a { color: var(--muted); }
+.empty { color: var(--muted); text-align: center; padding: 60px 20px; }
+.poll { background: var(--quote); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+.poll li { margin-left: -10px; }
+.desc { color: var(--muted); font-size: 13.5px; padding: 0 0 10px; white-space: pre-wrap; }
+
+@media (max-width: 760px) {
+  #side { width: 100%; border-right: none; }
+  #main { display: none; }
+  body.reading #side { display: none; }
+  body.reading #main { display: block; }
+  #back { display: block; }
+  #posts { padding: 10px 8px 60px; }
+}
+</style>
+</head>
+<body>
+<aside id="side">
+  <header>
+    <h1>Channels</h1>
+    <div id="updated">Loading…</div>
+    <div id="tools">
+      <input id="q" type="search" placeholder="Search channels" autocomplete="off">
+      <button class="tbtn" id="onlyNew" title="Show only channels with new posts">New</button>
+      <button class="tbtn" id="allRead" title="Mark everything as read">✓ All</button>
+    </div>
+  </header>
+  <div id="list"></div>
+</aside>
+<main id="main">
+  <div id="chead" hidden>
+    <button id="back" aria-label="Back to channels">←</button>
+    <div id="cav"></div>
+    <div class="meta"><div class="t" id="ctitle"></div><div class="s" id="csub"></div></div>
+    <a id="copen" target="_blank" rel="noopener noreferrer">Open in Telegram</a>
+  </div>
+  <div id="posts"><div class="empty">Choose a channel on the left.</div></div>
+</main>
+<script>
+"use strict";
+const SEEN_KEY = "tgreader.seen.v1";
+let seen = JSON.parse(localStorage.getItem(SEEN_KEY) || "null");
+let index = null, current = null, onlyNew = false;
+const $ = (id) => document.getElementById(id);
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function safeUrl(u) { return /^(https?:|tg:)/i.test(u || "") ? u : ""; }
+function ago(iso) {
+  if (!iso) return "";
+  const d = (Date.now() - new Date(iso)) / 1000;
+  if (d < 90) return "just now";
+  if (d < 3600) return Math.round(d / 60) + " min ago";
+  if (d < 86400) return Math.round(d / 3600) + " h ago";
+  if (d < 86400 * 7) return Math.round(d / 86400) + " d ago";
+  return new Date(iso).toLocaleDateString();
+}
+function fullDate(iso) { return iso ? new Date(iso).toLocaleString() : ""; }
+function saveSeen() { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); }
+function unread(c) { return c.status !== "dead" && c.last_id > (seen[c.name] || 0); }
+
+function avatar(c, size) {
+  const letter = esc((c.title || c.name).trim().charAt(0).toUpperCase());
+  if (c.avatar) {
+    return `<img class="av" ${size ? `style="width:${size}px;height:${size}px"` : ""} src="${esc(safeUrl(c.avatar))}"
+      referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.outerHTML='<div class=&quot;av&quot;>${letter}</div>'">`;
+  }
+  return `<div class="av">${letter}</div>`;
+}
+
+function renderList() {
+  const q = $("q").value.trim().toLowerCase();
+  const match = (c) => !q || c.name.toLowerCase().includes(q) || (c.title || "").toLowerCase().includes(q);
+  const live = index.channels.filter((c) => c.count > 0 && match(c) && (!onlyNew || unread(c)));
+  const dead = index.channels.filter((c) => c.count === 0 && match(c) && !onlyNew);
+  live.sort((a, b) => (b.last_date || "").localeCompare(a.last_date || ""));
+  const row = (c) => {
+    const n = unread(c) ? "●" : "";
+    const sub = c.count === 0 ? "Couldn't read this channel" :
+      (c.status !== "ok" ? "Not updated in the last check · " : "") + ago(c.last_date);
+    return `<div class="ch${current === c.name ? " sel" : ""}${c.count === 0 ? " dead" : ""}" data-name="${esc(c.name)}">
+      ${avatar(c)}<div class="meta"><div class="t">${esc(c.title || c.name)}</div><div class="s">${esc(sub)}</div></div>
+      ${n ? `<span class="badge">new</span>` : ""}</div>`;
+  };
+  let html = live.map(row).join("");
+  if (dead.length) html += `<div class="sect">Couldn't read (${dead.length})</div>` + dead.map(row).join("");
+  if (!html) html = `<div class="empty">${onlyNew ? "Nothing new." : "No channels match."}</div>`;
+  $("list").innerHTML = html;
+}
+
+function postHtml(name, p, isNew) {
+  let h = "";
+  if (p.fwd) h += `<div class="fwd">↪ Forwarded from ${p.fwd.url && safeUrl(p.fwd.url) ? `<a href="${esc(p.fwd.url)}" target="_blank" rel="noopener noreferrer">${esc(p.fwd.name)}</a>` : esc(p.fwd.name)}</div>`;
+  if (p.reply) h += `<div class="rep"><b>${esc(p.reply.name)}</b> ${esc(p.reply.text)}</div>`;
+  if (p.photos && p.photos.length) {
+    const n = Math.min(p.photos.length, 3);
+    h += `<div class="ph n${n}">` + p.photos.map((u) =>
+      `<a href="https://t.me/${esc(name)}/${p.id}" target="_blank" rel="noopener noreferrer"><img src="${esc(safeUrl(u))}" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.parentNode.outerHTML='<div class=&quot;media-note&quot;>🖼 Image expired: open in Telegram</div>'"></a>`).join("") + `</div>`;
+  }
+  for (const v of p.videos || []) {
+    if (v.src) h += `<video controls preload="none" referrerpolicy="no-referrer" poster="${esc(safeUrl(v.thumb))}" src="${esc(safeUrl(v.src))}"></video>`;
+    else h += `<div class="media-note">🎬 Video${v.duration ? " (" + esc(v.duration) + ")" : ""}: <a href="https://t.me/${esc(name)}/${p.id}" target="_blank" rel="noopener noreferrer">watch in Telegram</a></div>`;
+  }
+  if (p.poll) h += `<div class="poll">📊 <b>${esc(p.poll.q)}</b><ul>${p.poll.options.map((o) => `<li>${esc(o)}</li>`).join("")}</ul></div>`;
+  if (p.html) h += `<div class="txt">${p.html}</div>`;
+  for (const d of p.docs || []) h += `<div class="media-note">📄 ${esc(d)}: <a href="https://t.me/${esc(name)}/${p.id}" target="_blank" rel="noopener noreferrer">open in Telegram</a></div>`;
+  if (p.unsupported && !p.html && !(p.photos || []).length) h += `<div class="media-note">This post can only be viewed in Telegram.</div>`;
+  if (p.preview && safeUrl(p.preview.url)) {
+    const lp = p.preview;
+    h += `<a class="lp" href="${esc(lp.url)}" target="_blank" rel="noopener noreferrer">
+      ${lp.site ? `<div class="site">${esc(lp.site)}</div>` : ""}${lp.title ? `<div class="ti">${esc(lp.title)}</div>` : ""}
+      ${lp.text ? `<div class="de">${esc(lp.text)}</div>` : ""}
+      ${lp.image ? `<img src="${esc(safeUrl(lp.image))}" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()">` : ""}</a>`;
+  }
+  h += `<div class="foot"><span title="${esc(fullDate(p.date))}">${esc(fullDate(p.date))}</span>
+    <a href="https://t.me/${esc(name)}/${p.id}" target="_blank" rel="noopener noreferrer">Open in Telegram</a></div>`;
+  return `<article class="post${isNew ? " new" : ""}">${h}</article>`;
+}
+
+async function openChannel(name, push) {
+  const c = index.channels.find((x) => x.name === name);
+  if (!c) return;
+  current = name;
+  document.body.classList.add("reading");
+  if (push) history.pushState({ name }, "", "#" + name);
+  $("chead").hidden = false;
+  $("cav").innerHTML = avatar(c, 40);
+  $("ctitle").textContent = c.title || c.name;
+  $("csub").textContent = "@" + c.name;
+  $("copen").href = "https://t.me/" + encodeURIComponent(c.name);
+  $("posts").innerHTML = `<div class="empty">Loading…</div>`;
+  renderList();
+  let data;
+  try {
+    const r = await fetch(`data/c/${encodeURIComponent(name)}.json?v=${encodeURIComponent(index.updated)}`);
+    data = await r.json();
+  } catch (e) {
+    $("posts").innerHTML = `<div class="empty">Couldn't load this channel.</div>`;
+    return;
+  }
+  if (current !== name) return;
+  const before = seen[name] || 0;
+  let html = data.info && data.info.description ? `<div class="desc">${data.info.description}</div>` : "";
+  if (data.info && data.info.subscribers) $("csub").textContent = "@" + c.name + " · " + data.info.subscribers + " subscribers";
+  if (!data.posts.length) {
+    html += `<div class="empty">This channel couldn't be read. It may be private, closed for web preview, or restricted.<br>
+      <a href="https://t.me/${esc(name)}" target="_blank" rel="noopener noreferrer">Open it in Telegram</a></div>`;
+  } else {
+    html += data.posts.map((p) => postHtml(name, p, before && p.id > before)).join("");
+  }
+  $("posts").innerHTML = html;
+  $("main").scrollTop = 0;
+  if (data.posts.length) { seen[name] = Math.max(before, data.posts[0].id); saveSeen(); }
+  renderList();
+}
+
+function closeChannel() {
+  current = null;
+  document.body.classList.remove("reading");
+  renderList();
+}
+
+async function load() {
+  try {
+    const r = await fetch("data/index.json?t=" + Date.now());
+    index = await r.json();
+  } catch (e) {
+    $("updated").textContent = "Couldn't load the channel list.";
+    return;
+  }
+  if (!seen) {   // first visit: treat everything current as read so "new" means new from now on
+    seen = {};
+    for (const c of index.channels) seen[c.name] = c.last_id;
+    saveSeen();
+  }
+  const ok = index.channels.filter((c) => c.count > 0).length;
+  $("updated").textContent = `Updated ${ago(index.updated)} · ${ok} of ${index.channels.length} channels`;
+  $("updated").title = fullDate(index.updated);
+  renderList();
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h && index.channels.some((c) => c.name === h)) openChannel(h, false);
+}
+
+$("list").addEventListener("click", (e) => {
+  const row = e.target.closest(".ch");
+  if (row) openChannel(row.dataset.name, true);
+});
+$("posts").addEventListener("click", (e) => {
+  if (e.target.classList.contains("spoiler")) e.target.classList.toggle("show");
+});
+$("q").addEventListener("input", renderList);
+$("onlyNew").addEventListener("click", () => { onlyNew = !onlyNew; $("onlyNew").classList.toggle("on", onlyNew); renderList(); });
+$("allRead").addEventListener("click", () => {
+  if (!confirm("Mark all channels as read?")) return;
+  for (const c of index.channels) seen[c.name] = c.last_id;
+  saveSeen(); renderList();
+});
+$("back").addEventListener("click", () => { history.pushState({}, "", location.pathname); closeChannel(); });
+window.addEventListener("popstate", () => {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h) openChannel(h, false); else closeChannel();
+});
+load();
+</script>
+</body>
+</html>
