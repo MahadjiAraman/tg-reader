@@ -303,6 +303,8 @@ def main():
     ap.add_argument("--delay", type=float, default=1.0)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--site-url", default="")
+    ap.add_argument("--publish-only", action="store_true",
+                    help="rebuild the site from saved posts without contacting Telegram")
     args = ap.parse_args()
 
     names, invalid = read_channels(args.channels)
@@ -321,19 +323,22 @@ def main():
     for i, name in enumerate(names):
         state_path = os.path.join(args.state, "c", f"{name}.json")
         stored = load_json(state_path, {})
-        info, fresh, status = fetch_channel(name, stored.get("posts", []))
+        prev = prev_index.get(name, {})
+        if args.publish_only:
+            info, fresh, status = None, [], prev.get("status", "ok" if stored.get("posts") else "unavailable")
+        else:
+            info, fresh, status = fetch_channel(name, stored.get("posts", []))
         kind = status.split(":")[0]
         counts[kind] = counts.get(kind, 0) + 1
 
         posts = merge(stored.get("posts", []), fresh)
         info = info or stored.get("info") or {"title": name, "description": "", "avatar": "", "subscribers": ""}
-        prev = prev_index.get(name, {})
         rec = {
             "name": name,
             "title": info["title"],
             "avatar": info.get("avatar", ""),
             "status": kind,
-            "checked": now,
+            "checked": prev.get("checked", "") if args.publish_only else now,
             "last_ok": now if kind == "ok" else prev.get("last_ok", ""),
             "last_id": posts[0]["id"] if posts else 0,
             "last_date": posts[0]["date"] if posts else "",
@@ -345,9 +350,11 @@ def main():
         dump_json(os.path.join(data_dir, f"{name}.json"), {"info": info, "posts": posts})
         feed_entries.extend((name, info["title"], p) for p in posts[:20])
         print(f"[{i + 1}/{len(names)}] {name}: {status}, {len(fresh)} fetched, {len(posts)} kept", flush=True)
-        if i < len(names) - 1:
+        if i < len(names) - 1 and not args.publish_only:
             time.sleep(args.delay + random.uniform(0, 0.5))
 
+    if args.publish_only:
+        now = load_json(os.path.join(args.state, "index.json"), {}).get("updated", now)
     index = {"updated": now, "channels": channels, "invalid": invalid,
              "seconds": round(time.time() - t0)}
     dump_json(os.path.join(args.state, "index.json"), index)

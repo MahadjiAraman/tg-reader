@@ -3,6 +3,12 @@ on:
   schedule:
     - cron: "17 * * * *"        # every hour at :17 (GitHub may start it late)
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "full = read all channels; publish-only = rebuild the page from saved posts (about 1 min)"
+        type: choice
+        options: [full, publish-only]
+        default: full
   push:
     branches: [main]
     paths: ["channels.txt", "scripts/fetch.py", "web/**", ".github/workflows/update.yml"]
@@ -23,9 +29,9 @@ jobs:
     timeout-minutes: 45
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy_first.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Load saved posts
         run: |
@@ -39,7 +45,7 @@ jobs:
       - run: pip install --quiet beautifulsoup4
 
       - name: Read the channels
-        run: python3 scripts/fetch.py --channels channels.txt --state state --site site --delay 1.0 --site-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+        run: python3 scripts/fetch.py --channels channels.txt --state state --site site --delay 1.0 ${{ inputs.mode == 'publish-only' && '--publish-only' || '' }} --site-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
 
       - name: Save posts (one commit, replaced every run)
         run: |
@@ -51,11 +57,18 @@ jobs:
           git commit -q -m "Saved posts $(date -u +%FT%TZ)"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - id: deploy_first
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: Wait before retrying the publish
+        if: steps.deploy_first.outcome == 'failure'
+        run: sleep 30
+      - id: deploy_retry
+        if: steps.deploy_first.outcome == 'failure'
+        uses: actions/deploy-pages@v5
 
       - name: Keep the hourly schedule switched on
         if: always()
